@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RLVR Model Comparison</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f4ef;
+      --surface: #fffef9;
+      --ink: #152b39;
+      --muted: #455b64;
+      --line: #d8e0da;
+      --green: #00695c;
+      --tint: #e5f1e9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    main, .header-content { width: min(1130px, calc(100% - 48px)); margin: 0 auto; }
+
+    header {
+      background: #142838;
+      color: #f9f7ef;
+      padding: 46px 0 42px;
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 32px;
+    }
+
+    .course { color: #b8e4d5; margin: 0 0 5px; font-weight: 660; font-size: 14px; }
+    h1 { margin: 0; font-size: clamp(31px, 5vw, 52px); font-weight: 760; line-height: 1.15; }
+    .intro { margin: 13px 0 0; color: #d3e0e2; font-size: 15px; }
+    .picker { display: grid; gap: 6px; width: 226px; flex-shrink: 0; }
+    .picker label { color: #d3e0e2; font-size: 13px; }
+
+    select, textarea, button { font: inherit; }
+    select {
+      border: 1px solid #a9c6be;
+      border-radius: 7px;
+      background: #f9faf5;
+      color: var(--ink);
+      padding: 9px 12px;
+    }
+
+    :focus-visible { outline: 3px solid #278875; outline-offset: 3px; }
+    button { cursor: pointer; }
+    button:disabled, select:disabled { cursor: default; opacity: .5; }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 24px 0 16px;
+    }
+
+    .examples { display: flex; gap: 8px; flex-wrap: wrap; }
+    .quiet {
+      background: var(--surface);
+      color: var(--green);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 620;
+    }
+
+    .quiet:hover:not(:disabled) { background: var(--tint); }
+
+    .conversation {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .column-heading { padding: 16px 22px; border-bottom: 1px solid var(--line); }
+    .column-heading + .column-heading { border-left: 1px solid var(--line); background: var(--tint); }
+    .column-heading h2 { font-size: 18px; margin: 0; line-height: 1.35; }
+    .column-heading span { color: var(--muted); font-size: 13px; }
+
+    .empty { text-align: center; color: var(--muted); margin: 0; padding: 44px 18px; font-size: 15px; }
+    .question {
+      padding: 12px 22px;
+      background: #f5f8f4;
+      border-bottom: 1px solid var(--line);
+      margin: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .question strong { margin-right: 9px; color: var(--green); }
+    .turn + .turn { border-top: 1px solid var(--line); }
+    .answer { min-height: 115px; padding: 15px 22px 20px; }
+    .answer + .answer { border-left: 1px solid var(--line); }
+    .answer-meta { color: var(--green); font-size: 13px; font-weight: 650; margin: 0 0 8px; }
+    .answer-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+
+    form { margin: 20px 0 0; }
+    form label { display: block; font-size: 14px; font-weight: 660; margin: 0 0 6px; }
+    textarea {
+      display: block;
+      width: 100%;
+      resize: vertical;
+      min-height: 98px;
+      background: var(--surface);
+      border: 1px solid #aebeb7;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 10px 13px;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 56px;
+      margin: 5px 0 19px;
+    }
+
+    #status { color: var(--muted); font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+    #status.error { color: #9b300c; }
+    .send {
+      flex: 0 0 auto;
+      border: 1px solid var(--green);
+      border-radius: 7px;
+      color: #fff;
+      padding: 8px 19px;
+      background: var(--green);
+      font-weight: 660;
+    }
+
+    .send:hover:not(:disabled) { background: #034d44; }
+    @media (max-width: 640px) {
+      main, .header-content { width: calc(100% - 26px); }
+      header { padding: 30px 0 26px; }
+      .header-content { display: grid; gap: 16px; }
+      .column-heading, .answer { padding-left: 12px; padding-right: 12px; }
+      .question { padding-left: 12px; padding-right: 12px; }
+      .answer-text { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div>
+        <p class="course">RLVR lab</p>
+        <h1>Model comparison</h1>
+        <p class="intro">Send the same prompt to both policies and compare their replies.</p>
+      </div>
+      <div class="picker">
+        <label for="adapter">Trained adapter</label>
+        <select id="adapter" disabled><option>Loading adapter options…</option></select>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="controls">
+      <div class="examples" id="examples" aria-label="Example questions"></div>
+      <button id="reset" class="quiet" type="button" disabled>New chat</button>
+    </div>
+
+    <section class="conversation" aria-label="Before-and-after replies">
+      <div class="grid">
+        <div class="column-heading">
+          <h2>Before training</h2>
+          <span>Qwen3-0.6B</span>
+        </div>
+        <div class="column-heading">
+          <h2>After training</h2>
+          <span id="active-adapter">LoRA</span>
+        </div>
+      </div>
+      <div id="turns" role="log" aria-live="polite">
+        <p class="empty">Choose an example or enter your own question.</p>
+      </div>
+    </section>
+
+    <form id="composer">
+      <label for="prompt">Prompt for both models</label>
+      <textarea id="prompt" rows="3" maxlength="1000" required placeholder="Solve 3x + 4 = 19 and give the final integer in a box."></textarea>
+      <div class="form-actions">
+        <p id="status" role="status">Loading adapters…</p>
+        <button class="send" id="send" type="submit" disabled>Send to both</button>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    /**
+     * Look up a page element by its unique HTML ID.
+     * @param {string} id The ID without a leading hash.
+     * @returns {HTMLElement|null} The matching element, or null when absent.
+     */
+    const $ = id => document.getElementById(id);
+    const prompt = $("prompt");
+    const adapter = $("adapter");
+    const send = $("send");
+    const reset = $("reset");
+    const turns = $("turns");
+    const history = [];
+    let historyLimit = 0;
+    let busy = false;
+    let available = false;
+
+    /**
+     * Set the live status text below the composer.
+     * @param {string} message The text shown to the user and screen readers.
+     * @param {boolean} [isError=false] Whether to apply the error color.
+     * @returns {void}
+     */
+    function status(message, isError = false) {
+      $("status").textContent = message;
+      $("status").classList.toggle("error", isError);
+    }
+
+    /**
+     * Apply the current request, adapter, and history state to the controls.
+     * Reads busy, available, and history from the page.
+     * @returns {void}
+     */
+    function updateControls() {
+      send.disabled = busy || !available;
+      adapter.disabled = busy || !available;
+      reset.disabled = busy || !history.length;
+      document.querySelectorAll("#examples button").forEach(b => b.disabled = busy);
+    }
+
+    /**
+     * Clear the conversation and restore the initial prompt guidance.
+     * Resets the shared history array and updates the controls and status.
+     * @returns {void}
+     */
+    function clear() {
+      history.length = 0;
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "Choose an example or enter your own question.";
+      turns.replaceChildren(empty);
+      status("Ready for a prompt.");
+      updateControls();
+    }
+
+    /**
+     * One policy's result from the comparison endpoint.
+     * @typedef {Object} ModelReply
+     * @property {string} text The decoded assistant response.
+     * @property {number} tokens The number of generated tokens counted by the server.
+     * @property {boolean|null} verified The result for a bundled question, or null
+     *     when the prompt has no reference answer.
+     */
+
+    /**
+     * Build one answer panel with its token count and optional verifier score.
+     * @param {ModelReply} value The result for one policy.
+     * @returns {HTMLDivElement} The answer panel, ready to insert into the page.
+     */
+    function column(value) {
+      const node = document.createElement("div");
+      node.className = "answer";
+      const meta = document.createElement("p");
+      meta.className = "answer-meta";
+      meta.textContent = value.verified === null
+        ? `${value.tokens} generated tokens`
+        : `Verifier score ${Number(value.verified)}/1, ${value.tokens} generated tokens`;
+      const text = document.createElement("p");
+      text.className = "answer-text";
+      text.textContent = value.text || "(Empty response)";
+      node.append(meta, text);
+      return node;
+    }
+
+    /**
+     * Append the shared question and both replies as one visible chat turn.
+     * @param {string} question The user message sent to both policies.
+     * @param {{before: ModelReply, after: ModelReply}} result The reply pair.
+     * @returns {void}
+     */
+    function addTurn(question, result) {
+      if (turns.firstElementChild?.classList.contains("empty")) turns.replaceChildren();
+      const article = document.createElement("article");
+      article.className = "turn";
+      const line = document.createElement("p");
+      line.className = "question";
+      const label = document.createElement("strong");
+      label.textContent = "Prompt";
+      line.append(label, document.createTextNode(question));
+      const answers = document.createElement("div");
+      answers.className = "grid";
+      answers.append(column(result.before), column(result.after));
+      article.append(line, answers);
+      turns.append(article);
+      article.scrollIntoView({block: "nearest"});
+    }
+
+    /**
+     * Load adapter choices, sample questions, and the history limit from the server.
+     * Sets up the selector and example buttons, preferring the student adapter
+     * when one is available.
+     * @returns {Promise<void>} Resolves after showing the ready state or an error.
+     */
+    async function init() {
+      try {
+        const response = await fetch("/api/config");
+        if (!response.ok) throw new Error("Could not load the local lab configuration.");
+        const config = await response.json();
+        historyLimit = config.historyLimit;
+        adapter.replaceChildren(...config.adapters.map(a => new Option(a.label, a.id)));
+        if (!config.adapters.length) throw new Error("No adapter files found. Check the extracted files.");
+        if (config.adapters.some(a => a.id === "student")) adapter.value = "student";
+        $("active-adapter").textContent = adapter.selectedOptions[0].text;
+        for (const example of config.examples) {
+          const button = document.createElement("button");
+          button.className = "quiet";
+          button.type = "button";
+          button.textContent = example.label;
+          // Fill the composer so the student can edit the example before sending it.
+          button.addEventListener("click", () => {
+            prompt.value = example.question;
+            prompt.focus();
+          });
+          $("examples").append(button);
+        }
+        available = true;
+        status("The first request loads the local model. Press Ctrl+Enter to send.");
+      } catch (error) {
+        status(error.message, true);
+      }
+      updateControls();
+    }
+
+    // Start a fresh conversation when the selected adapter changes. Previous
+    // assistant replies belong to the policy that produced them.
+    adapter.addEventListener("change", () => {
+      $("active-adapter").textContent = adapter.selectedOptions[0].text;
+      clear();
+    });
+    // The reset click clears both histories and returns focus to the empty prompt.
+    reset.addEventListener("click", () => { clear(); prompt.value = ""; prompt.focus(); });
+    // The keydown event submits the same form when the user presses Ctrl+Enter.
+    prompt.addEventListener("keydown", event => {
+      if (event.key === "Enter" && event.ctrlKey) {
+        event.preventDefault();
+        $("composer").requestSubmit();
+      }
+    });
+
+    /**
+     * Submit the current prompt and display both replies or an error.
+     * Reads the selected adapter ID and the bounded tail of the conversation.
+     * Saves successful replies for the next turn and re-enables the controls.
+     * @param {SubmitEvent} event The composer form's submit event.
+     * @returns {Promise<void>}
+     */
+    $("composer").addEventListener("submit", async event => {
+      event.preventDefault();
+      const question = prompt.value.trim();
+      if (busy || !available || !question) return;
+      busy = true;
+      updateControls();
+      status("Generating both replies…");
+      try {
+        const response = await fetch("/api/compare", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({adapter: adapter.value, prompt: question, history: history.slice(-historyLimit)}),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "The local model could not generate replies.");
+        addTurn(question, result);
+        history.push({prompt: question, before: result.before.text, after: result.after.text});
+        prompt.value = "";
+        status(result.gold === null ? "You can ask a follow-up." : `Reference answer ${result.gold}. You can ask a follow-up.`);
+      } catch (error) {
+        status(error.message, true);
+      } finally {
+        busy = false;
+        updateControls();
+        prompt.focus({preventScroll: true});
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
