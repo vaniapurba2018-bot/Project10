@@ -1,0 +1,12 @@
+{
+  "model": "Qwen/Qwen3-0.6B",
+  "data": "data/train.jsonl",
+  "seed": 17,
+  "cpu_dtype": "float32",
+  "groups": 32,
+  "optimizer_updates": 12,
+  "rollout_group_size": 4,
+  "new_tokens_cap": 160,
+  "total_batched_decode_rounds": 4417,
+  "train_seconds_on_authoring_cpu": 1229.8
+}
